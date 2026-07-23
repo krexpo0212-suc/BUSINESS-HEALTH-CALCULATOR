@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business Health Ledger — Rokis Enterprise</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --ink:#2B2620;
+    --paper:#F6F1E7;
+    --paper-dim:#EEE6D6;
+    --forest:#1F3D2B;
+    --forest-light:#2E5940;
+    --gold:#C89B3C;
+    --rust:#B5533C;
+    --line:#D8CDB4;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--forest);
+    background-image: radial-gradient(circle at 20% 0%, rgba(255,255,255,0.04), transparent 60%);
+    font-family:'Inter', sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    padding:0 0 60px 0;
+  }
+
+  header{
+    padding:32px 20px 24px;
+    text-align:center;
+    color:var(--paper);
+  }
+  header .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing:2px;
+    font-size:11px;
+    text-transform:uppercase;
+    color:var(--gold);
+    margin-bottom:8px;
+  }
+  header h1{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:28px;
+    margin:0 0 6px;
+  }
+  header p{
+    font-size:13px;
+    opacity:0.75;
+    margin:0;
+    max-width:320px;
+    margin:0 auto;
+  }
+
+  .sheet{
+    max-width:480px;
+    margin:0 auto;
+    background:var(--paper);
+    border-radius:18px 18px 0 0;
+    box-shadow:0 -8px 30px rgba(0,0,0,0.25);
+    overflow:hidden;
+  }
+
+  .tabs{
+    display:flex;
+    position:sticky;
+    top:0;
+    background:var(--paper);
+    z-index:5;
+    border-bottom:1px solid var(--line);
+  }
+  .tab{
+    flex:1;
+    text-align:center;
+    padding:14px 4px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    color:#8a7f66;
+    cursor:pointer;
+    border-bottom:3px solid transparent;
+  }
+  .tab.active{
+    color:var(--forest);
+    border-bottom-color:var(--gold);
+    font-weight:600;
+  }
+
+  .panel{display:none; padding:22px 20px 8px;}
+  .panel.active{display:block;}
+
+  .group-title{
+    font-family:'Fraunces', serif;
+    font-size:15px;
+    font-weight:700;
+    color:var(--forest);
+    margin:22px 0 10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .group-title:first-child{margin-top:0;}
+  .group-title .num{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--gold);
+    border:1px solid var(--gold);
+    border-radius:50%;
+    width:18px;height:18px;
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+  }
+
+  label{
+    display:block;
+    font-size:12.5px;
+    color:#6b6250;
+    margin:12px 0 5px;
+  }
+  .input-wrap{
+    position:relative;
+  }
+  .input-wrap .prefix{
+    position:absolute;
+    left:12px;
+    top:50%;
+    transform:translateY(-50%);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:#9a8f76;
+  }
+  input[type=number]{
+    width:100%;
+    padding:12px 12px 12px 30px;
+    border:1px solid var(--line);
+    border-radius:9px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:15px;
+    background:#fff;
+    color:var(--ink);
+    -moz-appearance:textfield;
+  }
+  input[type=number]:focus{
+    outline:none;
+    border-color:var(--forest-light);
+    box-shadow:0 0 0 3px rgba(46,89,64,0.12);
+  }
+  input::placeholder{color:#c4bba5;}
+
+  .note{
+    font-size:11px;
+    color:#9a8f76;
+    margin-top:3px;
+  }
+
+  .results{
+    margin:26px 20px 0;
+    background:var(--ink);
+    border-radius:14px;
+    padding:6px 0;
+    position:relative;
+  }
+  .results::before, .results::after{
+    content:"";
+    position:absolute;
+    left:0; right:0;
+    height:10px;
+    background:
+      radial-gradient(circle at 8px 5px, var(--forest) 5px, transparent 6px) repeat-x;
+    background-size:16px 10px;
+  }
+  .results::before{top:-5px;}
+  .results::after{bottom:-5px; transform:rotate(180deg);}
+
+  .results h2{
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--gold);
+    font-size:11px;
+    text-align:center;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    margin:14px 0 10px;
+  }
+  .r-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding:9px 20px;
+    border-bottom:1px dashed #40392f;
+    color:var(--paper);
+  }
+  .r-row:last-child{border-bottom:none;}
+  .r-label{
+    font-size:12.5px;
+    color:#c9c0aa;
+  }
+  .r-value{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:15px;
+    font-weight:600;
+  }
+  .r-value.good{color:#7FBF8C;}
+  .r-value.warn{color:#E0A05C;}
+  .r-value.bad{color:#E08A72;}
+  .r-value.neutral{color:var(--paper);}
+  .r-tag{
+    font-size:9.5px;
+    font-family:'IBM Plex Mono', monospace;
+    padding:2px 6px;
+    border-radius:6px;
+    margin-left:6px;
+    vertical-align:middle;
+  }
+  .tag-good{background:rgba(127,191,140,0.15); color:#7FBF8C;}
+  .tag-warn{background:rgba(224,160,92,0.15); color:#E0A05C;}
+  .tag-bad{background:rgba(224,138,114,0.15); color:#E08A72;}
+
+  .actions{
+    display:flex;
+    gap:10px;
+    padding:20px 20px 4px;
+  }
+  button.action{
+    flex:1;
+    padding:13px;
+    border-radius:9px;
+    border:none;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    cursor:pointer;
+  }
+  .btn-save{background:var(--forest); color:var(--paper);}
+  .btn-reset{background:transparent; color:var(--rust); border:1px solid var(--rust) !important;}
+
+  .status{
+    text-align:center;
+    font-size:11px;
+    color:#8a7f66;
+    padding:6px 20px 18px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  .footer-note{
+    text-align:center;
+    font-size:11px;
+    color:rgba(246,241,231,0.5);
+    padding:18px 20px 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Rokis Enterprise</div>
+  <h1>Business Health Ledger</h1>
+  <p>Enter this month's numbers. Every metric below updates as you type.</p>
+</header>
+
+<div class="sheet">
+  <div class="tabs">
+    <div class="tab active" data-tab="revenue">Revenue</div>
+    <div class="tab" data-tab="invest">Invest</div>
+    <div class="tab" data-tab="balance">Balance</div>
+    <div class="tab" data-tab="unit">Unit</div>
+  </div>
+
+  <div class="panel active" id="panel-revenue">
+    <div class="group-title"><span class="num">1</span>Revenue &amp; Costs</div>
+    <label>Total Revenue (this month's sales)</label>
+    <div class="input-wrap"><span class="prefix">₹</span><input type="number" id="revenue" placeholder="0" inputmode="decimal"></div>
+
+    <label>Cost of Goods Sold <span class="note">(raw material, packaging, direct labor)</span></label>
+    <div class="input-wrap"><span class="prefix">₹</span><input type="number" id="cogs" placeholder="0" inputmode="decimal"></div>
+
+    <label>Operating Expenses <span class="note">(rent, salaries, marketing, admin)</span></label>
+    <div class="input-wrap"><span class="prefix">₹</span><input type="number" id="opex" placeholder="0" inputmode="decimal"></div>
+
+    <label>Interest Expense</label>
+    <div class="input-wrap"><span class="prefix">₹</span><input type="number" id="interest" placeholder="0" inputmode="decimal"></div>
+
+    <label>Taxes Paid</label>
+    <div class="input-wrap"><span class="prefix">₹</span><input type="number" id="taxes" placeholder="0" inputmode="decimal"></div>
+
+    <label>Depreciation &amp; Amortization</label>
+    <div class="input-wrap"><span class="prefix">₹</span><input type="number" id="depamort" placeholder="0" inputmode="decimal"></div>
+  </div>
+
+  <div class="panel" id="panel-invest">
+    <div class="group-title"><span class="num">2</span>Investment</div>
+    <label>Total Amount Invested <span class="note">(e.g. a shipment or a new machine)</span></label>
+    <div class="input-wrap"><span class="prefix">₹</span><input type="number" id="investAmt" placeholder="0" inputmode="decimal"></div>
+
+    <label>Profit from that Investment</label>
+    <div class="input-wrap"><span class="prefix">₹</span><input type="number" id="investProfit" placeholder="0" inputmode="decimal"></div>
+
+    <div class="group-title"><span class="num">3</span>Ad Spend</div>
+    <label>Ad Spend <span class="note">(Instagram, Meta, etc.)</span></label>
+    <div class="input-wrap"><span class="prefix">₹</span><input type="number" id="adSpend" placeholder="0" inputmode="decimal"></div>
+
+    <label>Revenue Generated from those Ads</label>
+    <div class="input-wrap"><span class="prefix">₹</span><input type="number" id="adRevenue" placeholder="0" inputmode="decimal"></div>
+
+    <div class="group-title"><span class="num">4</span>Required Return</div>
+    <label>Your Minimum Acceptable Return % <span class="note">(your own judgment call, e.g. 15)</span></label>
+    <div class="input-wrap"><span class="prefix">%</span><input type="number" id="rrr" placeholder="0" inputmode="decimal"></div>
+  </div>
+
+  <div class="panel" id="panel-balance">
+    <div class="group-title"><span class="num">5</span>Balance Sheet Snapshot</div>
+    <label>Current Assets <span class="note">(cash + inventory + receivables)</span></label>
+    <div class="input-wrap"><span class="prefix">₹</span><input type="number" id="curAssets" placeholder="0" inputmode="decimal"></div>
+
+    <label>Current Liabilities <span class="note">(payables + short-term loans)</span></label>
+    <div class="input-wrap"><span class="prefix">₹</span><input type="number" id="curLiab" placeholder="0" inputmode="decimal"></div>
+  </div>
+
+  <div class="panel" id="panel-unit">
+    <div class="group-title"><span class="num">6</span>Break-Even</div>
+    <label>Fixed Costs <span class="note">(monthly — rent, salaries etc. regardless of sales)</span></label>
+    <div class="input-wrap"><span class="prefix">₹</span><input type="number" id="fixedCosts" placeholder="0" inputmode="decimal"></div>
+
+    <label>Selling Price per unit</label>
+    <div class="input-wrap"><span class="prefix">₹</span><input type="number" id="sellPrice" placeholder="0" inputmode="decimal"></div>
+
+    <label>Variable Cost per unit</label>
+    <div class="input-wrap"><span class="prefix">₹</span><input type="number" id="varCost" placeholder="0" inputmode="decimal"></div>
+  </div>
+
+  <div class="results">
+    <h2>Statement</h2>
+    <div class="r-row"><span class="r-label">Gross Profit Margin</span><span class="r-value" id="out-gpm">—</span></div>
+    <div class="r-row"><span class="r-label">Net Profit Margin</span><span class="r-value" id="out-npm">—</span></div>
+    <div class="r-row"><span class="r-label">EBITDA</span><span class="r-value" id="out-ebitda">—</span></div>
+    <div class="r-row"><span class="r-label">ROI</span><span class="r-value" id="out-roi">—</span></div>
+    <div class="r-row"><span class="r-label">ROAS</span><span class="r-value" id="out-roas">—</span></div>
+    <div class="r-row"><span class="r-label">Working Capital</span><span class="r-value" id="out-wc">—</span></div>
+    <div class="r-row"><span class="r-label">Working Capital Ratio</span><span class="r-value" id="out-wcr">—</span></div>
+    <div class="r-row"><span class="r-label">Break-Even Point</span><span class="r-value" id="out-bep">—</span></div>
+    <div class="r-row"><span class="r-label">Required Rate of Return</span><span class="r-value" id="out-rrr">—</span></div>
+  </div>
+
+  <div class="actions">
+    <button class="action btn-save" id="saveBtn">Save this month</button>
+    <button class="action btn-reset" id="resetBtn">Reset</button>
+  </div>
+  <div class="status" id="statusMsg">&nbsp;</div>
+
+  <div class="footer-note">Figures stay on this device. Nothing is sent anywhere.</div>
+</div>
+
+<script>
+const ids = ["revenue","cogs","opex","interest","taxes","depamort","investAmt","investProfit",
+"adSpend","adRevenue","rrr","curAssets","curLiab","fixedCosts","sellPrice","varCost"];
+
+const fmt = n => "₹" + Math.round(n).toLocaleString('en-IN');
+const pct = n => (isFinite(n) ? n.toFixed(1) : "0.0") + "%";
+
+function val(id){
+  const v = parseFloat(document.getElementById(id).value);
+  return isNaN(v) ? 0 : v;
+}
+
+function setResult(id, text, cls){
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = "r-value " + (cls || "neutral");
+}
+
+function calculate(){
+  const revenue = val("revenue"), cogs = val("cogs"), opex = val("opex"),
+        interest = val("interest"), taxes = val("taxes"), depamort = val("depamort"),
+        investAmt = val("investAmt"), investProfit = val("investProfit"),
+        adSpend = val("adSpend"), adRevenue = val("adRevenue"), rrrInput = val("rrr"),
+        curAssets = val("curAssets"), curLiab = val("curLiab"),
+        fixedCosts = val("fixedCosts"), sellPrice = val("sellPrice"), varCost = val("varCost");
+
+  // Gross Profit Margin
+  const grossProfit = revenue - cogs;
+  const gpm = revenue ? (grossProfit / revenue) * 100 : 0;
+  setResult("out-gpm", revenue ? pct(gpm) : "—", gpm >= 40 ? "good" : gpm >= 20 ? "warn" : "bad");
+
+  // Net Profit Margin
+  const netProfit = revenue - cogs - opex - interest - taxes;
+  const npm = revenue ? (netProfit / revenue) * 100 : 0;
+  setResult("out-npm", revenue ? pct(npm) + (netProfit<0?" (loss)":"") : "—", npm >= 10 ? "good" : npm >= 0 ? "warn" : "bad");
+
+  // EBITDA = Net Profit + Interest + Taxes + Dep/Amort
+  const ebitda = netProfit + interest + taxes + depamort;
+  setResult("out-ebitda", revenue || cogs || opex ? fmt(ebitda) : "—", ebitda > 0 ? "good" : "bad");
+
+  // ROI
+  const roi = investAmt ? (investProfit / investAmt) * 100 : 0;
+  setResult("out-roi", investAmt ? pct(roi) : "—", roi >= 20 ? "good" : roi >= 0 ? "warn" : "bad");
+
+  // ROAS
+  const roas = adSpend ? (adRevenue / adSpend) : 0;
+  setResult("out-roas", adSpend ? roas.toFixed(2) + "x" : "—", roas >= 3 ? "good" : roas >= 1 ? "warn" : "bad");
+
+  // Working Capital
+  const wc = curAssets - curLiab;
+  setResult("out-wc", (curAssets||curLiab) ? fmt(wc) : "—", wc > 0 ? "good" : "bad");
+
+  // Working Capital Ratio
+  const wcr = curLiab ? (curAssets / curLiab) : 0;
+  setResult("out-wcr", curLiab ? wcr.toFixed(2) : "—", wcr >= 1.5 ? "good" : wcr >= 1 ? "warn" : "bad");
+
+  // Break-Even Point (units)
+  const contribution = sellPrice - varCost;
+  let bepText = "—", bepCls = "neutral";
+  if (sellPrice || varCost || fixedCosts){
+    if (contribution <= 0){
+      bepText = "Not possible (price ≤ cost)";
+      bepCls = "bad";
+    } else {
+      const bepUnits = fixedCosts / contribution;
+      bepText = Math.ceil(bepUnits).toLocaleString('en-IN') + " units";
+      bepCls = "neutral";
+    }
+  }
+  setResult("out-bep", bepText, bepCls);
+
+  // RRR — just echo back with a note vs actual ROI
+  if (rrrInput){
+    let cls = "neutral";
+    let extra = "";
+    if (investAmt){
+      cls = roi >= rrrInput ? "good" : "bad";
+      extra = roi >= rrrInput ? " — clears hurdle" : " — below hurdle";
+    }
+    setResult("out-rrr", pct(rrrInput) + extra, cls);
+  } else {
+    setResult("out-rrr", "—", "neutral");
+  }
+}
+
+ids.forEach(id => {
+  document.getElementById(id).addEventListener("input", calculate);
+});
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById("panel-" + tab.dataset.tab).classList.add("active");
+  });
+});
+
+// Persistence via window.storage (per-device, private)
+async function loadSaved(){
+  try{
+    const result = await window.storage.get("rokis-ledger-latest");
+    if (result && result.value){
+      const data = JSON.parse(result.value);
+      ids.forEach(id => {
+        if (data[id] !== undefined) document.getElementById(id).value = data[id];
+      });
+      calculate();
+      document.getElementById("statusMsg").textContent = "Loaded your last saved entry.";
+    }
+  } catch(e){
+    // no saved data yet, that's fine
+  }
+}
+
+document.getElementById("saveBtn").addEventListener("click", async () => {
+  const data = {};
+  ids.forEach(id => data[id] = document.getElementById(id).value);
+  data._savedAt = new Date().toLocaleString('en-IN');
+  try{
+    await window.storage.set("rokis-ledger-latest", JSON.stringify(data));
+    document.getElementById("statusMsg").textContent = "Saved — " + data._savedAt;
+  } catch(e){
+    document.getElementById("statusMsg").textContent = "Could not save. Try again.";
+  }
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  ids.forEach(id => document.getElementById(id).value = "");
+  calculate();
+  document.getElementById("statusMsg").textContent = "Cleared. Not saved yet.";
+});
+
+loadSaved();
+calculate();
+</script>
+
+</body>
+</html>
